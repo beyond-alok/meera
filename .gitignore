@@ -7,7 +7,9 @@ cookies.txt
 meera-bot
 *.o
 *.a
-*.so
+
+# Do NOT ignore libdave.so (required by DAVE E2EE in Docker)
+!dave/lib/libdave.so
 
 # Logs
 *.log
