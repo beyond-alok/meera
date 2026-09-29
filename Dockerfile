@@ -7,11 +7,12 @@ ENV DEBIAN_FRONTEND=noninteractive
 COPY --from=golang:1.24-bookworm /usr/local/go /usr/local/go
 ENV PATH="/usr/local/go/bin:${PATH}"
 
-# Install minimal build tools and libopus dev (Ubuntu 24.04 has glibc 2.39 & GCC 13)
+# Install minimal build tools, CA certificates (for go mod HTTPS), and libopus dev
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     pkg-config \
     libopus-dev \
+    ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 # Install local libdave headers & library
