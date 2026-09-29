@@ -13,22 +13,27 @@ import (
 	"time"
 )
 
-// buildYtdlpArgs builds standard yt-dlp CLI arguments with automatic cookie support
+// buildYtdlpArgs builds standard yt-dlp CLI arguments with automatic cookie and JS runtime support
 func buildYtdlpArgs(baseArgs ...string) []string {
 	args := []string{"--force-ipv4"}
 	if cp := getCookiePath(); cp != "" {
 		args = append(args, "--cookies", cp)
 	}
+	// If node or deno is available, enable JS runtime for YouTube signature solving
+	if _, err := exec.LookPath("node"); err == nil {
+		args = append(args, "--js-runtimes", "node:node")
+	} else if _, err := exec.LookPath("deno"); err == nil {
+		args = append(args, "--js-runtimes", "deno:deno")
+	}
 	return append(args, baseArgs...)
 }
 
 func getCookiePath() string {
+	tmpPath := "/tmp/youtube_cookies.txt"
+
 	// 1. If cookie string is provided via environment variable
 	if cookiesText := os.Getenv("YOUTUBE_COOKIES"); strings.TrimSpace(cookiesText) != "" {
-		tmpPath := "/tmp/youtube_cookies.txt"
-		if _, err := os.Stat(tmpPath); os.IsNotExist(err) {
-			_ = os.WriteFile(tmpPath, []byte(cookiesText), 0600)
-		}
+		_ = os.WriteFile(tmpPath, []byte(cookiesText), 0600)
 		return tmpPath
 	}
 
@@ -41,8 +46,10 @@ func getCookiePath() string {
 	}
 	for _, p := range candidates {
 		if p != "" {
-			if _, err := os.Stat(p); err == nil {
-				return p
+			if data, err := os.ReadFile(p); err == nil && len(data) > 0 {
+				// Copy to writable /tmp to avoid OSError [Errno 30] Read-only file system
+				_ = os.WriteFile(tmpPath, data, 0600)
+				return tmpPath
 			}
 		}
 	}
