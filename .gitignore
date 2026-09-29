@@ -1,0 +1,13 @@
+# Configuration & Secrets
+config.json
+*.env
+cookies.txt
+
+# Binaries & build artifacts
+meera-bot
+*.o
+*.a
+*.so
+
+# Logs
+*.log

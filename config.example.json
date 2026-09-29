@@ -1,0 +1,9 @@
+{
+  "discord_token": "YOUR_DISCORD_BOT_TOKEN",
+  "prefix": "meera ",
+  "ytdlp_path": "yt-dlp",
+  "ffmpeg_path": "ffmpeg",
+  "max_queue_size": 100,
+  "default_volume": 100,
+  "inactivity_timeout_minutes": 5
+}

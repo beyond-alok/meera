@@ -1,0 +1,14 @@
+services:
+  meera-bot:
+    build: .
+    container_name: meera-bot
+    restart: unless-stopped
+    # REQUIRED: Discord voice uses UDP packets. Docker's bridge networking
+    # NATting causes the voice connection to time out ("timeout waiting for voice").
+    # host mode makes the container share the host's network stack directly.
+    network_mode: host
+    volumes:
+      # Mount your config.json into the container
+      - ./config.json:/app/config.json:ro
+    environment:
+      - TZ=Asia/Kolkata
