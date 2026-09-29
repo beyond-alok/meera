@@ -7,10 +7,47 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"os"
 	"os/exec"
 	"strings"
 	"time"
 )
+
+// buildYtdlpArgs builds standard yt-dlp CLI arguments with automatic cookie support
+func buildYtdlpArgs(baseArgs ...string) []string {
+	args := []string{"--force-ipv4"}
+	if cp := getCookiePath(); cp != "" {
+		args = append(args, "--cookies", cp)
+	}
+	return append(args, baseArgs...)
+}
+
+func getCookiePath() string {
+	// 1. If cookie string is provided via environment variable
+	if cookiesText := os.Getenv("YOUTUBE_COOKIES"); strings.TrimSpace(cookiesText) != "" {
+		tmpPath := "/tmp/youtube_cookies.txt"
+		if _, err := os.Stat(tmpPath); os.IsNotExist(err) {
+			_ = os.WriteFile(tmpPath, []byte(cookiesText), 0600)
+		}
+		return tmpPath
+	}
+
+	// 2. Secret file or local file candidates
+	candidates := []string{
+		os.Getenv("COOKIES_PATH"),
+		"/etc/secrets/cookies.txt",
+		"/app/cookies.txt",
+		"cookies.txt",
+	}
+	for _, p := range candidates {
+		if p != "" {
+			if _, err := os.Stat(p); err == nil {
+				return p
+			}
+		}
+	}
+	return ""
+}
 
 // SearchResult represents a single YouTube search result
 type SearchResult struct {
@@ -46,10 +83,7 @@ func Search(ytdlpPath, query string, maxResults int) ([]*SearchResult, error) {
 	defer cancel()
 
 	searchQuery := fmt.Sprintf("ytsearch%d:%s", maxResults, query)
-
-	cmd := exec.CommandContext(ctx, ytdlpPath,
-		"--force-ipv4",
-		"--extractor-args", "youtube:player_client=android,ios,mweb,web",
+	args := buildYtdlpArgs(
 		"--dump-json",
 		"--no-playlist",
 		"--flat-playlist",
@@ -57,6 +91,8 @@ func Search(ytdlpPath, query string, maxResults int) ([]*SearchResult, error) {
 		"--quiet",
 		searchQuery,
 	)
+
+	cmd := exec.CommandContext(ctx, ytdlpPath, args...)
 
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
@@ -111,16 +147,14 @@ func GetStreamURL(ytdlpPath, videoURL string) (*ytdlpInfo, string, error) {
 	defer cancel()
 
 	normURL := NormalizeURL(videoURL)
-
-	cmd := exec.CommandContext(ctx, ytdlpPath,
-		"--force-ipv4",
-		"--extractor-args", "youtube:player_client=android,ios,mweb,web",
+	args := buildYtdlpArgs(
 		"-f", "ba/b/best",
 		"--get-url",
 		"--no-playlist",
 		"--no-warnings",
 		normURL,
 	)
+	cmd := exec.CommandContext(ctx, ytdlpPath, args...)
 
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
@@ -151,15 +185,13 @@ func GetInfo(ytdlpPath, videoURL string) (*ytdlpInfo, error) {
 	defer cancel()
 
 	normURL := NormalizeURL(videoURL)
-
-	cmd := exec.CommandContext(ctx, ytdlpPath,
-		"--force-ipv4",
-		"--extractor-args", "youtube:player_client=android,ios,mweb,web",
+	args := buildYtdlpArgs(
 		"--dump-json",
 		"--no-playlist",
 		"--no-warnings",
 		normURL,
 	)
+	cmd := exec.CommandContext(ctx, ytdlpPath, args...)
 
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
@@ -198,16 +230,14 @@ func GetPlaylist(ytdlpPath, playlistURL string, maxTracks int) ([]*SearchResult,
 
 	normURL := NormalizeURL(playlistURL)
 	itemsArg := fmt.Sprintf("1:%d", maxTracks)
-
-	cmd := exec.CommandContext(ctx, ytdlpPath,
-		"--force-ipv4",
-		"--extractor-args", "youtube:player_client=android,ios,mweb,web",
+	args := buildYtdlpArgs(
 		"--flat-playlist",
 		"--dump-json",
 		"--playlist-items", itemsArg,
 		"--no-warnings",
 		normURL,
 	)
+	cmd := exec.CommandContext(ctx, ytdlpPath, args...)
 
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
