@@ -53,7 +53,7 @@ RUN ldconfig
 WORKDIR /app
 COPY --from=builder /app/meera-bot .
 
-RUN useradd -m -u 1000 meera && chown -R meera:meera /app
+RUN useradd -m -u 1001 meera && chown -R meera:meera /app
 USER meera
 
 ENTRYPOINT ["./meera-bot"]
